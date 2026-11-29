@@ -35,8 +35,8 @@ protegida = {**entrada, **{status: {"model": contrato.Falha} for status in (401,
 
 
 @router.post("/salas", status_code=201, response_model=contrato.Acesso, responses={422: entrada[422]})
-def criar_sala(dados: contrato.Apelido, jogo: Jogo):
-    return jogo.criar_sala(dados.apelido)
+def criar_sala(dados: contrato.CriarSala, jogo: Jogo):
+    return jogo.criar_sala(dados.apelido, dados.capacidade)
 
 
 @router.post("/salas/{codigo}/jogadores", status_code=201, response_model=contrato.Acesso,

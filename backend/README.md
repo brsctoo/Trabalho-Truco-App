@@ -38,7 +38,7 @@ O **código da sala** é o convite, não uma credencial. Criação e ingresso de
 
 | Método e caminho | Corpo JSON | Sucesso |
 | --- | --- | --- |
-| `POST /salas` | `{"apelido":"Ana"}` | `201` · acesso e sala |
+| `POST /salas` | `{"apelido":"Ana","capacidade":2}` | `201` · acesso e sala |
 | `POST /salas/{codigo}/jogadores` | `{"apelido":"Bia"}` | `201` · acesso e sala |
 | `GET /salas/{codigo}` | — | `200` · sala |
 | `POST /salas/{codigo}/partida` | — | `201` · mesa na visão do anfitrião |
@@ -47,6 +47,8 @@ O **código da sala** é o convite, não uma credencial. Criação e ingresso de
 | `POST /partidas/{id}/pedidos/{pedidoId}/respostas` | `{"versao":2,"resposta":"aceitar"}` | `200` · mesa atualizada |
 | `GET /partidas/{id}/mesa` | — | `200` · mesa na visão do solicitante |
 | `GET /partidas/{id}/resultado` | — | `200` · resultado persistido |
+
+`capacidade` em `POST /salas` aceita 2 ou 4. O padrão é 4. No modo de dois jogadores, os assentos 1 e 2 ficam em lados opostos, cada jogador recebe três cartas, a rodada fecha com duas jogadas e a vitória continua em 12 ou mais. Os objetos de sala e mesa informam `capacidade`. A migração 003 preserva as salas existentes com capacidade 4.
 
 `apelido`: 1 a 24 caracteres após remover espaços nas pontas, sem caracteres de controle. A comparação de duplicidade é exata e distingue maiúsculas. `resposta`: `aceitar`, `correr` ou `aumentar`. Use `Content-Type: application/json` nos POSTs com corpo. Os campos das ações são obrigatórios; não envie assento ou dupla como identidade.
 

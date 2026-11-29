@@ -63,14 +63,15 @@ class Servico:
         return {
             "codigo": sala["codigo"], "estado": sala["estado"], "partida_id": sala["partida_id"],
             "participantes": [jogador_publico(j, numeros) for j in jogadores],
-            "vagas": 4 - len(jogadores) if sala["estado"] == "espera" else 0,
+            "capacidade": sala["capacidade"],
+            "vagas": sala["capacidade"] - len(jogadores) if sala["estado"] == "espera" else 0,
             "eu": jogador_publico(eu, numeros),
         }
 
-    def criar_sala(self, apelido):
+    def criar_sala(self, apelido, capacidade=4):
         with self.banco.transacao(escrita=True) as repo:
             for _ in range(10):
-                sala = repo.criar_sala(secrets.token_hex(4).upper())
+                sala = repo.criar_sala(secrets.token_hex(4).upper(), capacidade)
                 if sala is not None:
                     break
             else:
@@ -85,9 +86,9 @@ class Servico:
                 raise Erro(409, "sala_ja_iniciada", "A sala já iniciou a partida.")
             jogadores = repo.jogadores(sala["id"])
             ocupados = {j["assento"] for j in jogadores}
-            assento = next((n for n in range(1, 5) if n not in ocupados), None)
+            assento = next((n for n in range(1, sala["capacidade"] + 1) if n not in ocupados), None)
             if assento is None:
-                raise Erro(409, "sala_cheia", "A sala já tem quatro jogadores.")
+                raise Erro(409, "sala_cheia", "A sala está cheia.")
             if any(j["apelido"] == apelido for j in jogadores):
                 raise Erro(409, "apelido_duplicado", "O apelido já está em uso nesta sala.")
             jogador, token = self._jogador_novo(repo, sala["id"], apelido, assento)
@@ -112,8 +113,8 @@ class Servico:
                 raise Erro(403, "somente_anfitriao", "Só o anfitrião pode iniciar a partida.")
             if sala["estado"] != "espera":
                 raise Erro(409, "sala_ja_iniciada", "A sala já iniciou a partida.")
-            if len(jogadores) != 4:
-                raise Erro(409, "sala_incompleta", "São necessários quatro jogadores.")
+            if len(jogadores) != sala["capacidade"]:
+                raise Erro(409, "sala_incompleta", f'São necessários {sala["capacidade"]} jogadores.')
             partida_id = repo.criar_partida(sala["id"])
             duplas = {n: repo.criar_dupla(partida_id, n) for n in (1, 2)}
             for j in jogadores:
@@ -123,7 +124,7 @@ class Servico:
 
     def _abrir_mao(self, repo, partida_id, jogadores, anterior=None):
         abertura, vira_id, cartas = motor.distribuir(
-            repo.baralho(), anterior["assento_abertura"] if anterior is not None else None, self.rng,
+            repo.baralho(), anterior["assento_abertura"] if anterior is not None else None, self.rng, len(jogadores),
         )
         numero = 1 if anterior is None else anterior["numero"] + 1
         mao_id = repo.criar_mao(partida_id, numero, vira_id, abertura)
@@ -201,7 +202,7 @@ class Servico:
         turno = jogadores.get(partida["jogador_turno_id"])
         pode_jogar = ativa and pedido is None and bool(cartas) and partida["jogador_turno_id"] == jogador_id
         return {
-            "partida_id": partida_id, "codigo_sala": partida["codigo_sala"],
+            "partida_id": partida_id, "codigo_sala": partida["codigo_sala"], "capacidade": partida["capacidade"],
             "estado": partida["estado"], "versao": partida["versao"],
             "eu": jogador_publico(eu, numeros),
             "participantes": [jogador_publico(j, numeros) for j in jogadores.values()],
@@ -258,14 +259,15 @@ class Servico:
         rodada = rodadas[-1]
         jogadas = [j for j in repo.jogadas(mao["id"], partida["sala_id"], partida["id"])
                    if j["rodada_id"] == rodada["id"]]
-        if rodada["estado"] != "aberta" or len(jogadas) >= 4 or any(j["jogador_id"] == eu["id"] for j in jogadas):
+        capacidade = partida["capacidade"]
+        if rodada["estado"] != "aberta" or len(jogadas) >= capacidade or any(j["jogador_id"] == eu["id"] for j in jogadas):
             raise Erro(409, "rodada_indisponivel", "A rodada não aceita outra carta desse jogador.")
         repo.registrar_jogada(rodada["id"], carta["distribuicao_id"], len(jogadas) + 1)
 
-        if len(jogadas) == 3:
+        if len(jogadas) + 1 == capacidade:
             lances = [motor.Lance(j["assento"], j["dupla_id"], j["valor"], j["naipe"]) for j in jogadas]
             lances.append(motor.Lance(eu["assento"], eu["dupla_id"], carta["valor"], carta["naipe"]))
-            vencedora, abertura = motor.resolver_rodada(lances, mao["vira_valor"], rodada["assento_abertura"])
+            vencedora, abertura = motor.resolver_rodada(lances, mao["vira_valor"], rodada["assento_abertura"], capacidade)
             repo.encerrar_rodada(rodada["id"], vencedora)
             resultados = [r["vencedora_id"] for r in rodadas[:-1]] + [vencedora]
             encerrou, vencedora_mao = motor.resolver_mao(resultados)
@@ -274,7 +276,7 @@ class Servico:
                 return
             repo.abrir_rodada(mao["id"], rodada["numero"] + 1, abertura)
         else:
-            abertura = motor.proximo_assento(eu["assento"])
+            abertura = motor.proximo_assento(eu["assento"], capacidade)
         repo.passar_turno(partida["id"], next(j["id"] for j in jogadores if j["assento"] == abertura))
 
     def pedir(self, partida_id, token, versao):

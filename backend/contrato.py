@@ -26,6 +26,10 @@ class Apelido(Entrada):
         return apelido
 
 
+class CriarSala(Apelido):
+    capacidade: Literal[2, 4] = 4
+
+
 class Acao(Entrada):
     versao: Annotated[int, Field(strict=True, ge=0, le=MAX_SQLITE_ID)]
 
@@ -47,6 +51,7 @@ class Jogador(BaseModel):
 
 class Sala(BaseModel):
     codigo: str
+    capacidade: Literal[2, 4]
     estado: Literal["espera", "em_jogo", "encerrada"]
     partida_id: int | None
     participantes: list[Jogador]
@@ -113,6 +118,7 @@ class Acoes(BaseModel):
 class Mesa(BaseModel):
     partida_id: int
     codigo_sala: str
+    capacidade: Literal[2, 4]
     estado: Literal["ativa", "encerrada"]
     versao: int
     eu: Jogador

@@ -9,19 +9,19 @@ NAIPES = ("ouros", "espadas", "copas", "paus")
 AUMENTOS = {3: 6, 6: 9, 9: 12}
 
 
-def proximo_assento(assento: int) -> int:
-    return assento % 4 + 1
+def proximo_assento(assento: int, capacidade: int = 4) -> int:
+    return assento % capacidade + 1
 
 
 def numero_dupla(assento: int) -> int:
     return 2 - assento % 2
 
 
-def distribuir(baralho: list[int], abertura_anterior: int | None, rng: Random):
-    cartas = rng.sample(baralho, 13)
-    abertura = rng.randint(1, 4) if abertura_anterior is None else proximo_assento(abertura_anterior)
-    maos = {assento: cartas[3 * (assento - 1):3 * assento] for assento in range(1, 5)}
-    return abertura, cartas[12], maos
+def distribuir(baralho: list[int], abertura_anterior: int | None, rng: Random, capacidade: int = 4):
+    cartas = rng.sample(baralho, 3 * capacidade + 1)
+    abertura = rng.randint(1, capacidade) if abertura_anterior is None else proximo_assento(abertura_anterior, capacidade)
+    maos = {assento: cartas[3 * (assento - 1):3 * assento] for assento in range(1, capacidade + 1)}
+    return abertura, cartas[-1], maos
 
 
 def manilha(vira: str) -> str:
@@ -40,9 +40,9 @@ class Lance:
     naipe: str
 
 
-def resolver_rodada(lances: list[Lance], vira: str, abertura: int) -> tuple[int | None, int]:
+def resolver_rodada(lances: list[Lance], vira: str, abertura: int, capacidade: int = 4) -> tuple[int | None, int]:
     """Retorna a dupla vencedora e o próximo assento de abertura."""
-    if len(lances) != 4 or {l.assento for l in lances} != {1, 2, 3, 4}:
+    if len(lances) != capacidade or {l.assento for l in lances} != set(range(1, capacidade + 1)):
         raise ValueError("Uma rodada completa exige uma jogada por assento")
     forcas = [forca(l.valor, l.naipe, vira) for l in lances]
     maior = max(forcas)
