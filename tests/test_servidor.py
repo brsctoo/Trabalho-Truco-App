@@ -14,7 +14,7 @@ from .apoio import MesaTeste, assentos, falha, sucesso
 
 
 @contextmanager
-def servidor(banco):
+def servidor(banco, *, aplicacao="backend.api:app"):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         porta = sock.getsockname()[1]
@@ -22,7 +22,7 @@ def servidor(banco):
     log = banco.with_suffix(".log")
     raiz = Path(__file__).resolve().parents[1]
     with log.open("w+", encoding="utf-8") as saida, subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "backend.api:app", "--host", "127.0.0.1",
+        [sys.executable, "-m", "uvicorn", aplicacao, "--host", "127.0.0.1",
          "--port", str(porta), "--log-level", "warning"],
         cwd=raiz, env={**os.environ, "TRUCO_DB": str(banco), "PYTHONUTF8": "1"},
         stdout=saida, stderr=subprocess.STDOUT,
