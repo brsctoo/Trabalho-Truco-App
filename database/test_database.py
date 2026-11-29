@@ -49,7 +49,7 @@ class DatabaseTest(unittest.TestCase):
             self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
             self.assertIn("Nenhuma migração pendente.", run_cli(self.path))
             self.assertEqual(db.execute("SELECT count(*) FROM Carta").fetchone(), (40,))
-            self.assertEqual(db.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall(), [(1,), (2,)])
+            self.assertEqual(db.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall(), [(1,), (2,), (3,)])
 
     def test_restricoes_historico_e_resultado(self):
         run_cli(self.path)

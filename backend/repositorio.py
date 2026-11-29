@@ -29,7 +29,7 @@ class Banco:
         try:
             with self.transacao() as repo:
                 versoes = {r[0] for r in repo.db.execute("SELECT version FROM schema_migrations")}
-                if not {1, 2}.issubset(versoes) or len(repo.baralho()) != 40:
+                if not {1, 2, 3}.issubset(versoes) or len(repo.baralho()) != 40:
                     raise RuntimeError("Esquema incompleto ou catálogo sem 40 cartas")
         except (sqlite3.Error, RuntimeError) as exc:
             raise RuntimeError("Banco indisponível; confira TRUCO_DB e execute database/migrate.py") from exc
@@ -39,10 +39,10 @@ class Repositorio:
     def __init__(self, db: sqlite3.Connection):
         self.db = db
 
-    def criar_sala(self, codigo):
+    def criar_sala(self, codigo, capacidade):
         return self.db.execute("""
-            INSERT INTO Sala (codigo) VALUES (?) ON CONFLICT (codigo) DO NOTHING RETURNING *
-        """, (codigo,)).fetchone()
+            INSERT INTO Sala (codigo, capacidade) VALUES (?, ?) ON CONFLICT (codigo) DO NOTHING RETURNING *
+        """, (codigo, capacidade)).fetchone()
 
     def sala(self, codigo):
         return self.db.execute("""
@@ -76,7 +76,7 @@ class Repositorio:
 
     def partida(self, partida_id):
         return self.db.execute("""
-            SELECT p.*, s.codigo AS codigo_sala FROM Partida p JOIN Sala s ON s.id = p.sala_id
+            SELECT p.*, s.codigo AS codigo_sala, s.capacidade FROM Partida p JOIN Sala s ON s.id = p.sala_id
             WHERE p.id = ?
         """, (partida_id,)).fetchone()
 
@@ -164,6 +164,15 @@ class Repositorio:
 
     def pedido_pendente(self, mao_id):
         return self.db.execute("SELECT * FROM Pedido WHERE mao_id = ? AND estado = 'pendente'", (mao_id,)).fetchone()
+
+    def dupla_que_aceitou(self, mao_id, valor_aceito):
+        ultimo = self.db.execute("""
+            SELECT desafiada_id, valor_proposto, resposta FROM Pedido
+            WHERE mao_id = ? ORDER BY id DESC LIMIT 1
+        """, (mao_id,)).fetchone()
+        if ultimo is not None and ultimo["valor_proposto"] == valor_aceito and ultimo["resposta"] == "aceitar":
+            return ultimo["desafiada_id"]
+        return None
 
     def criar_pedido(self, mao_id, autora, desafiada, anterior, proposto):
         self.db.execute("""

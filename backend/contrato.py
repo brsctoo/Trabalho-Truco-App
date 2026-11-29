@@ -26,6 +26,10 @@ class Apelido(Entrada):
         return apelido
 
 
+class CriarSala(Apelido):
+    capacidade: Literal[2, 4] = 4
+
+
 class Acao(Entrada):
     versao: Annotated[int, Field(strict=True, ge=0, le=MAX_SQLITE_ID)]
 
@@ -47,6 +51,7 @@ class Jogador(BaseModel):
 
 class Sala(BaseModel):
     codigo: str
+    capacidade: Literal[2, 4]
     estado: Literal["espera", "em_jogo", "encerrada"]
     partida_id: int | None
     participantes: list[Jogador]
@@ -63,6 +68,11 @@ class Carta(BaseModel):
     id: int
     valor: str
     naipe: str
+
+
+class CartaFechada(BaseModel):
+    id: int
+    fechada: Literal[True]
 
 
 class Jogada(BaseModel):
@@ -106,6 +116,7 @@ class Placar(BaseModel):
 class Acoes(BaseModel):
     jogar: bool
     pedir_truco: bool
+    valor_pedido_disponivel: Literal[3, 6, 9, 12] | None
     respostas: list[Resposta]
     proximo_aumento: int | None
 
@@ -113,6 +124,7 @@ class Acoes(BaseModel):
 class Mesa(BaseModel):
     partida_id: int
     codigo_sala: str
+    capacidade: Literal[2, 4]
     estado: Literal["ativa", "encerrada"]
     versao: int
     eu: Jogador
@@ -120,7 +132,8 @@ class Mesa(BaseModel):
     turno: int | None
     mao: Mao
     mao_anterior: Mao | None
-    cartas: list[Carta]
+    cartas: list[Carta | CartaFechada]
+    mao_escura: bool
     pedido_pendente: Pedido | None
     placar: list[Placar]
     vencedora: int | None
