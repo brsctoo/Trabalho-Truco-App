@@ -135,6 +135,21 @@ Exemplo: Ana abriu Truco e a dupla 2 respondeu com Seis. É o turno suspenso do 
 - **Versão:** envie a `versao` da mesa que gerou a ação. Ela começa em `0` e avança uma vez por ação aceita, inclusive quando a ação abre outra mão. Se chegar `409 versao_desatualizada`, consulte a mesa novamente e não repita a ação automaticamente. Ao receber respostas de consultas em ordem diferente, não substitua a mesa por uma versão menor.
 - **Resultado:** quando `estado` for `encerrada`, `turno` é `null` e não há ações de jogo. `GET /partidas/{id}/resultado` devolve `partida_id`, `vencedora`, `placar` e `participantes` no mesmo formato da mesa. Exemplo de placar: `[{"dupla":1,"pontos":13},{"dupla":2,"pontos":6}]` com `vencedora: 1`. Só participantes podem consultar.
 
+### Aumentos após o aceite e mão na escura
+
+Use `acoes.valor_pedido_disponivel` para apresentar o pedido inicial ou um aumento
+no turno (3, 6, 9 ou 12). Envie a mesma requisição a `POST /partidas/{id}/pedidos`.
+Depois de um aceite, a dupla que aceitou tem direito ao próximo aumento, mesmo numa
+rodada posterior da mesma mão. As contrapropostas a um pedido pendente continuam
+usando `acoes.proximo_aumento` e a rota de respostas.
+
+Com o placar em 11 a 11, `mao_escura` é true. A mão vale um ponto, a vira e as
+jogadas feitas são públicas, e nenhum jogador pode pedir Truco ou aumento. A mão
+privada contém objetos fechados como `{"id":25,"fechada":true}`. Mostre o verso e
+envie esse `id` no campo `carta_id`. Ele identifica a distribuição naquele modo,
+sem revelar o valor ou naipe. Em mãos abertas, o formato da carta permanece o mesmo.
+Em caso de empate em 11 a 11, o placar fica igual e a próxima mão segue na escura.
+
 ### Erros esperados
 
 ```json

@@ -69,7 +69,7 @@ def test_partida_completa_e_resultado_apos_reiniciar(banco):
             if atual["estado"] == "encerrada":
                 break
         assert atual["estado"] == "encerrada" and atual["turno"] is None
-        assert atual["acoes"] == {"jogar": False, "pedir_truco": False, "respostas": [], "proximo_aumento": None}
+        assert atual["acoes"] == {"jogar": False, "pedir_truco": False, "respostas": [], "proximo_aumento": None, "valor_pedido_disponivel": None}
         assert atual["cartas"] == []
         assert atual["mao"]["vencedora"] == atual["vencedora"]
         assert atual["placar"] == [{"dupla": d, "pontos": 12 if d == atual["vencedora"] else 0} for d in (1, 2)]

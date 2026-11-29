@@ -185,6 +185,20 @@ class Servico:
             "manilha": motor.manilha(mao["vira_valor"]), "rodadas": list(rodadas.values()),
         }
 
+    @staticmethod
+    def _mao_escura(duplas):
+        return len(duplas) == 2 and all(d["pontos"] == 11 for d in duplas)
+
+    @staticmethod
+    def _valor_para_pedir(repo, mao, dupla_id):
+        valor = mao["valor_aceito"]
+        if valor == 1:
+            return 3
+        proximo = motor.AUMENTOS.get(valor)
+        if proximo is not None and repo.dupla_que_aceitou(mao["id"], valor) == dupla_id:
+            return proximo
+        return None
+
     def _mesa(self, repo, partida_id, jogador_id):
         partida = repo.partida(partida_id)
         jogadores = {j["id"]: j for j in repo.jogadores(partida["sala_id"])}
@@ -193,6 +207,7 @@ class Servico:
         numeros = {d["id"]: d["numero"] for d in duplas}
         mao = repo.mao(partida_id)
         ativa = partida["estado"] == "ativa" and mao["estado"] == "ativa"
+        escura = ativa and self._mao_escura(duplas)
         cartas = repo.cartas_disponiveis(mao["id"], jogador_id) if ativa else []
         pedido = repo.pedido_pendente(mao["id"]) if ativa else None
         respostas, aumento = [], None
@@ -201,6 +216,7 @@ class Servico:
             respostas = ["aceitar", "correr"] + (["aumentar"] if aumento is not None else [])
         turno = jogadores.get(partida["jogador_turno_id"])
         pode_jogar = ativa and pedido is None and bool(cartas) and partida["jogador_turno_id"] == jogador_id
+        valor_pedido = self._valor_para_pedir(repo, mao, eu["dupla_id"]) if pode_jogar and not escura else None
         return {
             "partida_id": partida_id, "codigo_sala": partida["codigo_sala"], "capacidade": partida["capacidade"],
             "estado": partida["estado"], "versao": partida["versao"],
@@ -209,7 +225,11 @@ class Servico:
             "turno": turno["assento"] if turno is not None else None,
             "mao": self._mao_publica(repo, mao, partida, numeros),
             "mao_anterior": self._mao_publica(repo, repo.mao(partida_id, anterior=True), partida, numeros),
-            "cartas": [{k: c[k] for k in ("id", "valor", "naipe")} for c in cartas],
+            "cartas": (
+                [{"id": c["distribuicao_id"], "fechada": True} for c in cartas]
+                if escura else [{k: c[k] for k in ("id", "valor", "naipe")} for c in cartas]
+            ),
+            "mao_escura": escura,
             "pedido_pendente": None if pedido is None else {
                 "id": pedido["id"], "autora": numeros[pedido["autora_id"]],
                 "desafiada": numeros[pedido["desafiada_id"]],
@@ -217,7 +237,8 @@ class Servico:
             },
             "placar": self._placar(duplas), "vencedora": numeros.get(partida["vencedor_id"]),
             "acoes": {
-                "jogar": pode_jogar, "pedir_truco": pode_jogar and mao["valor_aceito"] == 1,
+                "jogar": pode_jogar, "pedir_truco": valor_pedido == 3,
+                "valor_pedido_disponivel": valor_pedido,
                 "respostas": respostas, "proximo_aumento": aumento,
             },
         }
@@ -251,7 +272,8 @@ class Servico:
     def _jogar(self, repo, partida, mao, jogadores, eu, duplas, carta_id):
         self._exigir_turno(repo, partida, mao, eu)
         cartas = repo.cartas_disponiveis(mao["id"], eu["id"])
-        carta = next((c for c in cartas if c["id"] == carta_id), None)
+        identificador = "distribuicao_id" if self._mao_escura(repo.duplas(partida["id"])) else "id"
+        carta = next((c for c in cartas if c[identificador] == carta_id), None)
         if carta is None:
             raise Erro(409, "carta_indisponivel", "A carta não está disponível na sua mão.")
 
@@ -284,10 +306,13 @@ class Servico:
 
     def _pedir(self, repo, partida, mao, jogadores, eu, duplas):
         self._exigir_turno(repo, partida, mao, eu)
-        if mao["valor_aceito"] != 1:
-            raise Erro(409, "negociacao_encerrada", "O valor da mão já foi negociado.")
+        if self._mao_escura(repo.duplas(partida["id"])):
+            raise Erro(409, "sem_truco_na_escura", "Não pode aumentar o valor da mão em 11 a 11.")
+        proximo = self._valor_para_pedir(repo, mao, eu["dupla_id"])
+        if proximo is None:
+            raise Erro(409, "negociacao_encerrada", "Sua dupla não pode fazer outro pedido nesta mão.")
         outra = next(iter(duplas - {eu["dupla_id"]}))
-        repo.criar_pedido(mao["id"], eu["dupla_id"], outra, 1, 3)
+        repo.criar_pedido(mao["id"], eu["dupla_id"], outra, mao["valor_aceito"], proximo)
 
     def responder(self, partida_id, token, versao, pedido_id, resposta):
         return self._acao(partida_id, token, versao, self._responder, pedido_id, resposta)

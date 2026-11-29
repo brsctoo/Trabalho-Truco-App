@@ -165,6 +165,15 @@ class Repositorio:
     def pedido_pendente(self, mao_id):
         return self.db.execute("SELECT * FROM Pedido WHERE mao_id = ? AND estado = 'pendente'", (mao_id,)).fetchone()
 
+    def dupla_que_aceitou(self, mao_id, valor_aceito):
+        ultimo = self.db.execute("""
+            SELECT desafiada_id, valor_proposto, resposta FROM Pedido
+            WHERE mao_id = ? ORDER BY id DESC LIMIT 1
+        """, (mao_id,)).fetchone()
+        if ultimo is not None and ultimo["valor_proposto"] == valor_aceito and ultimo["resposta"] == "aceitar":
+            return ultimo["desafiada_id"]
+        return None
+
     def criar_pedido(self, mao_id, autora, desafiada, anterior, proposto):
         self.db.execute("""
             INSERT INTO Pedido (mao_id, autora_id, desafiada_id, valor_anterior, valor_proposto)

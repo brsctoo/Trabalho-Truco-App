@@ -70,6 +70,11 @@ class Carta(BaseModel):
     naipe: str
 
 
+class CartaFechada(BaseModel):
+    id: int
+    fechada: Literal[True]
+
+
 class Jogada(BaseModel):
     ordem: int
     assento: int
@@ -111,6 +116,7 @@ class Placar(BaseModel):
 class Acoes(BaseModel):
     jogar: bool
     pedir_truco: bool
+    valor_pedido_disponivel: Literal[3, 6, 9, 12] | None
     respostas: list[Resposta]
     proximo_aumento: int | None
 
@@ -126,7 +132,8 @@ class Mesa(BaseModel):
     turno: int | None
     mao: Mao
     mao_anterior: Mao | None
-    cartas: list[Carta]
+    cartas: list[Carta | CartaFechada]
+    mao_escura: bool
     pedido_pendente: Pedido | None
     placar: list[Placar]
     vencedora: int | None
