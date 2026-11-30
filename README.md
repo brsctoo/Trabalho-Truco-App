@@ -38,3 +38,7 @@ Abra outro PowerShell na pasta `Trabalho-Truco-App`.
 Abra [http://127.0.0.1:5173](http://127.0.0.1:5173). Na tela inicial, escolha **Duelo 1x1** ou **Duplas 2x2**, informe o apelido e crie a sala. Copie o convite e abra em uma aba nova para cada convidado, com apelidos diferentes. Quando todos os lugares estiverem ocupados, volte à aba do anfitrião e clique em **Iniciar partida**. Use Tab e Enter ou Espaço para jogar pelo teclado.
 
 Esses comandos usam endereços locais. Para testar no mesmo computador, use duas abas no 1x1 ou quatro no 2x2.
+
+## Participantes
+**Bruno Rafael Comin Scheffel** - ra145098\
+**José Luís Peres de Sousa** - ra145095
