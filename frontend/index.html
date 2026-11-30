@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#13372e">
+  <meta name="truco-api" content="http://127.0.0.1:8000">
+  <title>Truco Paulista</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#principal">Ir para o jogo</a>
+  <header class="top"><div class="shell bar">
+    <span class="marca"><span class="marca-icone" aria-hidden="true">♠</span> Truco Paulista</span>
+    <button type="button" id="sair" class="botao botao-claro" hidden>Sair da mesa</button>
+  </div></header>
+  <main id="principal" class="shell" tabindex="-1">
+    <p id="aviso" class="aviso" role="alert" hidden></p>
+    <div id="app"></div>
+    <p id="estado" class="sr" aria-live="polite"></p>
+  </main>
+  <footer class="shell pe"><span>Truco Paulista</span><span>1x1 ou duplas · 12 pontos para vencer</span></footer>
+</body>
+</html>
